@@ -154,14 +154,24 @@ export class NobleWebsocketBinding extends EventEmitter {
     } else if (type === 'stateChange') {
       if (state == "poweredOn" && !this.auth) {
         this.auth = true;
+        let hasBufferedScanOrConnect = false;
         if (this.buffer.length > 0) {
           if (process.env.WEBSOCKET_DEBUG == "1") {
             console.log("Sending buffered commands", this.buffer);
           }
           for (let command of this.buffer) {
+            if (command.action === "startScanning" || command.action === "connect") {
+              hasBufferedScanOrConnect = true;
+            }
             this.sendCommand(command);
           }
           this.buffer = [];
+        }
+        if (this.wasReady && this.startScanCommand !== null && !hasBufferedScanOrConnect) {
+          if (process.env.WEBSOCKET_DEBUG == "1") {
+            console.log("Resuming scan after reconnect", this.startScanCommand);
+          }
+          this.sendCommand(this.startScanCommand);
         }
       }
       if (!this.wasReady) {
